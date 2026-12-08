@@ -1,6 +1,6 @@
 // 앱 껍데기용 (설치 조건). 껍데기 파일만 저장해 두고, 앱 화면은 항상 인터넷에서 새로 불러옴
-var CACHE = 'poomgo-office-v1208';
-var FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
+var CACHE = 'poomgo-office-v1208c';
+var FILES = ['./', 'index.html', 'manifest.json', 'work-192.png', 'work-512.png', 'work-180.png'];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); })); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }));
