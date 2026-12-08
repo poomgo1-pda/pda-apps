@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0052DB">
+<title>poomgo 재고</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  html,body{margin:0;height:100%;background:#0052DB;overflow:hidden}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#F3F6FB}
+  #sp{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+       background:#0052DB;color:#fff;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:15px;transition:opacity .35s}
+  #sp img{width:104px;height:104px;border-radius:24px;box-shadow:0 8px 24px rgba(0,25,80,.35)}
+</style>
+</head>
+<body>
+<div id="sp"><img src="icon-192.png" alt=""><div>불러오는 중…</div></div>
+<iframe id="app" title="poomgo 재고" allow="clipboard-read; clipboard-write"></iframe>
+<script>
+  // ▼ 여기에 Apps Script 웹앱 주소(/exec로 끝나는 주소)를 넣으세요. 앱을 새 버전으로 배포해도 주소는 그대로라 다시 고칠 필요 없어요.
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbysAflJAtmM6NfwziXPn3ZC5Vevrz24ipEWWL2UHC0HivMOAJ5mCKPj1T4cs7jS_73AZA/exec';
+
+  var f = document.getElementById('app'), sp = document.getElementById('sp');
+  f.onload = function () { sp.style.opacity = 0; setTimeout(function () { sp.remove(); }, 400); };
+  f.src = APP_URL;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
