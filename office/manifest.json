@@ -1,9 +1,9 @@
 {
   "name": "poomgo 업무",
   "short_name": "poomgo 업무",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/pda-apps/office/",
+  "start_url": "/pda-apps/office/",
+  "scope": "/pda-apps/office/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0052DB",
