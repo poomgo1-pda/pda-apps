@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>poomgo 프린터 시험</title>
+<!-- 세우 LK-P30II (CPCL) 블루투스 직접 인쇄 시험 · 크롬 Web Serial(블루투스 SPP) · 2026-12-24 -->
+<style>
+  :root{--b:#0052DB;--line:#E3E8F0;--mu:#6B7280}
+  body{margin:0;font-family:-apple-system,"Malgun Gothic",sans-serif;background:#F4F7FD;color:#1A2233}
+  header{background:var(--b);color:#fff;padding:14px 16px;font-size:18px;font-weight:bold}
+  header b{color:#66DB48}
+  main{padding:14px;max-width:520px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h3{margin:0 0 8px;font-size:16px}
+  button{width:100%;border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:bold;margin-top:8px;background:var(--b);color:#fff}
+  button.sec{background:#fff;color:var(--b);border:1.5px solid var(--b)}
+  button:disabled{opacity:.45}
+  .row{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .row label{width:84px;font-size:14px;color:var(--mu)}
+  .row input{flex:1;font-size:18px;padding:8px;border:1px solid var(--line);border-radius:8px;text-align:center}
+  #st{font-size:15px;font-weight:bold}
+  .ok{color:#137333}.bad{color:#D93025}
+  #log{font-size:12px;color:var(--mu);white-space:pre-wrap;max-height:180px;overflow:auto;margin-top:6px}
+  canvas{width:100%;border:1px dashed #bbb;margin-top:8px;image-rendering:pixelated;background:#fff}
+  .muted{color:var(--mu);font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>poomgo<b>.</b> 프린터 시험 (LK-P30II)</header>
+<main>
+  <div class="card">
+    <h3>① 프린터 연결</h3>
+    <div class="muted">먼저 PDA 설정 → 블루투스에서 <b>IB BT-PRINTER</b>를 페어링해 두세요. 그다음 아래 버튼 → 목록에서 IB BT-PRINTER 선택.</div>
+    <div id="st" style="margin-top:8px">연결 안 됨</div>
+    <button onclick="pick()">프린터 연결 (처음 한 번)</button>
+  </div>
+  <div class="card">
+    <h3>② 글자만 시험</h3>
+    <div class="muted">프린터 기본 글꼴로 영어·숫자 한 줄. 이게 나오면 연결은 성공이에요.</div>
+    <button id="b1" onclick="testText()">글자 시험 인쇄</button>
+  </div>
+  <div class="card">
+    <h3>③ 스티커 시험 (한글·눈금)</h3>
+    <div class="row"><label>가로 (mm)</label><input id="w" type="number" value="72"></div>
+    <div class="row"><label>세로 (mm)</label><input id="h" type="number" value="60"></div>
+    <div class="muted" style="margin-top:6px">눈금이 10mm마다 찍혀요. 나온 스티커에서 <b>세로 눈금이 어디까지 찍혔는지</b> 보면 실제 크기를 알 수 있어요. 인쇄 폭은 최대 72mm예요.</div>
+    <canvas id="cv"></canvas>
+    <button id="b2" onclick="testLabel()">스티커 시험 인쇄</button>
+  </div>
+  <div class="card"><b>기록</b><div id="log"></div></div>
+</main>
+<script>
+var SPP='00001101-0000-1000-8000-00805f9b34fb', PORT=null, DPM=8;   // 203dpi = 1mm에 8점
+function $(i){ return document.getElementById(i); }
+function log(m){ var l=$('log'); l.textContent=new Date().toTimeString().slice(0,8)+' '+m+'\n'+l.textContent; }
+function st(m,ok){ $('st').textContent=m; $('st').className=ok?'ok':'bad';}
+if(!('serial' in navigator)){ st('이 브라우저는 블루투스 직접 연결을 못 해요 (크롬 최신 버전에서 주소창으로 열어 주세요)',false); }
+else navigator.serial.getPorts().then(function(ps){ if(ps.length){ PORT=ps[0]; st('이전에 고른 프린터 있음 · 인쇄하면 자동 연결',true); } });
+function pick(){
+  navigator.serial.requestPort({filters:[{bluetoothServiceClassId:SPP}], allowedBluetoothServiceClassIds:[SPP]})
+    .then(function(p){ PORT=p; st('프린터를 골랐어요 · 시험 인쇄를 눌러 보세요',true); log('프린터 선택됨'); })
+    .catch(function(e){ log('선택 취소/실패: '+e.message); });
+}
+/** 프린터로 보내기: 열고 → 쓰고 → 닫기 (매번 새로 열어서 프린터가 잠들어도 다시 붙음) */
+async function send(bytes){
+  if(!PORT){ st('먼저 프린터 연결을 눌러 주세요',false); return; }
+  try{
+    if(!PORT.writable) await PORT.open({baudRate:19200});
+    var w=PORT.writable.getWriter();
+    for(var i=0;i<bytes.length;i+=4096) await w.write(bytes.subarray(i,i+4096));   // 나눠서 보내기
+    w.releaseLock(); await PORT.close();
+    st('보냈어요 ('+Math.round(bytes.length/1024)+'KB)',true); log('전송 완료 '+bytes.length+' bytes');
+  }catch(e){ log('전송 실패: '+e.message); st('전송 실패: '+e.message+' · 프린터 전원·블루투스 확인',false); try{ await PORT.close(); }catch(x){} }
+}
+function ascii(s){ return new TextEncoder().encode(s); }
+function testText(){
+  send(ascii('! 0 200 200 240 1\r\nTEXT 4 0 20 20 POOMGO TEST\r\nTEXT 7 0 20 110 BAEKAM 123456\r\nBOX 10 10 560 220 3\r\nFORM\r\nPRINT\r\n'));
+}
+/** 캔버스 → 흑백 비트맵 → CPCL EG(16진) */
+function drawLabel(){
+  var wmm=Math.min(72,+$('w').value||72), hmm=+$('h').value||60;
+  var W=Math.floor(wmm*DPM/8)*8, H=Math.round(hmm*DPM), cv=$('cv'), g=cv.getContext('2d');
+  cv.width=W; cv.height=H; g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.fillStyle='#000'; g.strokeStyle='#000';
+  g.lineWidth=3; g.strokeRect(2,2,W-4,H-4);
+  for(var y=0;y<=hmm;y+=5){ var L=y%10?14:30; g.fillRect(0,y*DPM-1,L,2); if(y%10===0&&y>0){ g.font='bold 18px sans-serif'; g.fillText(y,34,y*DPM+6); } }   // 세로 눈금
+  for(var x=0;x<=wmm;x+=5){ var L2=x%10?14:30; g.fillRect(x*DPM-1,H-L2,2,L2); }   // 가로 눈금
+  g.font='bold 40px "Malgun Gothic",sans-serif'; g.fillText('poomgo 백암',90,70);
+  g.font='bold 30px "Malgun Gothic",sans-serif'; g.fillText('한글 시험 인쇄 OK',90,120);
+  g.font='24px sans-serif'; g.fillText(wmm+' x '+hmm+' mm · '+new Date().toTimeString().slice(0,5),90,160);
+  return {W:W,H:H,g:g};
+}
+function testLabel(){
+  var d=drawLabel(), px=d.g.getImageData(0,0,d.W,d.H).data, wb=d.W/8, hex=[], HX='0123456789ABCDEF';
+  for(var y=0;y<d.H;y++) for(var b=0;b<wb;b++){ var v=0; for(var k=0;k<8;k++){ var i=(y*d.W+b*8+k)*4; if(px[i]+px[i+1]+px[i+2]<384) v|=(0x80>>k); } hex.push(HX[v>>4]+HX[v&15]); }
+  send(ascii('! 0 200 200 '+d.H+' 1\r\nPAGE-WIDTH '+d.W+'\r\nEG '+wb+' '+d.H+' 0 0 '+hex.join('')+'\r\nFORM\r\nPRINT\r\n'));
+}
+['w','h'].forEach(function(i){ $(i).addEventListener('input',drawLabel); }); drawLabel();
+</script>
+</body>
+</html>
