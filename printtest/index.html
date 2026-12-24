@@ -1,10 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>poomgo 프린터 시험</title>
-<!-- 세우 LK-P30II (CPCL) 블루투스 직접 인쇄 시험 · 크롬 Web Serial(블루투스 SPP) · 2026-12-24 -->
+<!-- v2: 연결 방법 2·3 추가 · 세우 LK-P30II (CPCL) 블루투스 직접 인쇄 시험 · 크롬 Web Serial(블루투스 SPP) · 2026-12-24 -->
 <style>
   :root{--b:#0052DB;--line:#E3E8F0;--mu:#6B7280}
   body{margin:0;font-family:-apple-system,"Malgun Gothic",sans-serif;background:#F4F7FD;color:#1A2233}
@@ -33,7 +34,10 @@
     <h3>① 프린터 연결</h3>
     <div class="muted">먼저 PDA 설정 → 블루투스에서 <b>IB BT-PRINTER</b>를 페어링해 두세요. 그다음 아래 버튼 → 목록에서 IB BT-PRINTER 선택.</div>
     <div id="st" style="margin-top:8px">연결 안 됨</div>
-    <button onclick="pick()">프린터 연결 (처음 한 번)</button>
+    <button onclick="pick(0)">프린터 연결 (처음 한 번)</button>
+    <div class="muted" style="margin-top:10px">목록에 "호환되는 기기 없음"이 뜨면 아래 버튼을 차례로 눌러 보세요.</div>
+    <button class="sec" onclick="pick(1)">프린터 연결 · 방법 2 (조건 없이)</button>
+    <button class="sec" onclick="pick(2)">프린터 연결 · 방법 3 (전체 기기)</button>
   </div>
   <div class="card">
     <h3>② 글자만 시험</h3>
@@ -57,8 +61,10 @@ function log(m){ var l=$('log'); l.textContent=new Date().toTimeString().slice(0
 function st(m,ok){ $('st').textContent=m; $('st').className=ok?'ok':'bad';}
 if(!('serial' in navigator)){ st('이 브라우저는 블루투스 직접 연결을 못 해요 (크롬 최신 버전에서 주소창으로 열어 주세요)',false); }
 else navigator.serial.getPorts().then(function(ps){ if(ps.length){ PORT=ps[0]; st('이전에 고른 프린터 있음 · 인쇄하면 자동 연결',true); } });
-function pick(){
-  navigator.serial.requestPort({filters:[{bluetoothServiceClassId:SPP}], allowedBluetoothServiceClassIds:[SPP]})
+function pick(m){
+  var opt=m===0?{filters:[{bluetoothServiceClassId:SPP}], allowedBluetoothServiceClassIds:[SPP]}:m===1?{allowedBluetoothServiceClassIds:[SPP]}:undefined;   // 0: SPP만 · 1: 조건 없이 · 2: 아무 옵션 없이
+  log('연결 방법 '+(m+1)+' 시도');
+  navigator.serial.requestPort(opt)
     .then(function(p){ PORT=p; st('프린터를 골랐어요 · 시험 인쇄를 눌러 보세요',true); log('프린터 선택됨'); })
     .catch(function(e){ log('선택 취소/실패: '+e.message); });
 }
